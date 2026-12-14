@@ -1,3 +1,6 @@
+# 3.1.1
+* Fix NPE
+
 # 3.1.0
 * Added `determineLoginErrorMessage` function to `AdvancedLoginPageGeneratingFilter`
 * Updated to Spring Boot 4.2
