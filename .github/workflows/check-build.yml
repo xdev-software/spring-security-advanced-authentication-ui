@@ -31,19 +31,14 @@ jobs:
     - uses: actions/checkout@v7
 
     - parallel:
-      - name: Set up JDK
+      - &setup-jdk
+        name: Setup JDK
         uses: actions/setup-java@v6
         with:
           distribution: ${{ matrix.distribution }}
           java-version: ${{ matrix.java }}
 
-      - name: Cache Maven Wrapper & Executable
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.m2/wrapper
-            .mvn/wrapper/maven-wrapper.jar
-          key: ${{ runner.os }}-mvnw-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+      - uses: $/.github/actions/mvn/cache-mvnw
 
       - name: Cache Maven
         uses: actions/cache@v6
@@ -86,11 +81,9 @@ jobs:
     - uses: actions/checkout@v7
 
     - parallel:
-      - name: Set up JDK
-        uses: actions/setup-java@v6
-        with:
-          distribution: ${{ matrix.distribution }}
-          java-version: ${{ matrix.java }}
+      - *setup-jdk
+
+      - uses: $/.github/actions/mvn/cache-mvnw
 
       - name: Cache Maven
         uses: actions/cache@v6
@@ -123,11 +116,9 @@ jobs:
     - uses: actions/checkout@v7
 
     - parallel:
-      - name: Set up JDK
-        uses: actions/setup-java@v6
-        with:
-          distribution: ${{ matrix.distribution }}
-          java-version: ${{ matrix.java }}
+      - *setup-jdk
+
+      - uses: $/.github/actions/mvn/cache-mvnw
 
       - name: Cache Maven
         uses: actions/cache@v6
