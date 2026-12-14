@@ -1,6 +1,6 @@
 # 3.1.0
 * Added `determineLoginErrorMessage` function to `AdvancedLoginPageGeneratingFilter`
-* Updated dependencies
+* Updated to Spring Boot 4.2
 
 # 3.0.1
 * Synchronized code with latest Spring Security versions
