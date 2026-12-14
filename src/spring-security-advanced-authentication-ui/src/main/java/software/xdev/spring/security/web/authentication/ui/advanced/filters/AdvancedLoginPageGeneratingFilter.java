@@ -396,7 +396,7 @@ public class AdvancedLoginPageGeneratingFilter
 		final boolean logoutSuccess)
 	{
 		final String errorMsg = loginError
-			? this.determineLoginErrorMessage.apply(request)
+			? Objects.requireNonNullElse(this.determineLoginErrorMessage.apply(request), DEFAULT_LOGIN_ERROR_MESSAGE)
 			: DEFAULT_LOGIN_ERROR_MESSAGE;
 		
 		final AuthoritiesActivations authoritiesActivations =
