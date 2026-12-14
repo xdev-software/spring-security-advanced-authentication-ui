@@ -44,8 +44,6 @@ jobs:
             ~/.m2/wrapper
             .mvn/wrapper/maven-wrapper.jar
           key: ${{ runner.os }}-mvnw-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: |
-            ${{ runner.os }}-mvnw-
 
       - name: Cache Maven
         uses: actions/cache@v6
