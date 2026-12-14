@@ -24,6 +24,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.WeakHashMap;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -90,6 +91,8 @@ public class AdvancedLoginPageGeneratingFilter
 	
 	protected boolean preFillUsernameIfPossible = true;
 	protected boolean preFilledUsernameReadonly = true;
+	
+	protected Function<HttpServletRequest, String> determineLoginErrorMessage = this::getLoginErrorMessage;
 	
 	@Override
 	public AdvancedLoginPageGeneratingFilter setHeaderElements(final List<String> headerElements)
@@ -263,6 +266,13 @@ public class AdvancedLoginPageGeneratingFilter
 		return this;
 	}
 	
+	public AdvancedLoginPageGeneratingFilter determineLoginErrorMessage(
+		final Function<HttpServletRequest, String> determineLoginErrorMessage)
+	{
+		this.determineLoginErrorMessage = determineLoginErrorMessage;
+		return this;
+	}
+	
 	protected Optional<AdditionalRegistrationData> additionalRegistrationData(
 		final Map<String, AdditionalRegistrationData> additionalRegistrationProperties,
 		final String url)
@@ -367,7 +377,9 @@ public class AdvancedLoginPageGeneratingFilter
 		final boolean loginError,
 		final boolean logoutSuccess)
 	{
-		final String errorMsg = loginError ? this.getLoginErrorMessage(request) : "Invalid credentials";
+		final String errorMsg = loginError
+			? this.determineLoginErrorMessage.apply(request)
+			: DEFAULT_LOGIN_ERROR_MESSAGE;
 		
 		final AuthoritiesActivations authoritiesActivations =
 			this.createAuthoritiesActivations(request, contextPath, loginError, logoutSuccess);

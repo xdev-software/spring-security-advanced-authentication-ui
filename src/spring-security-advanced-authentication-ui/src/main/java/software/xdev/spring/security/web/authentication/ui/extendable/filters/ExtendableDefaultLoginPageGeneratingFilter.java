@@ -51,6 +51,8 @@ public class ExtendableDefaultLoginPageGeneratingFilter
 	extends DefaultLoginPageGeneratingFilter
 	implements GeneratingFilterFillDataFrom<DefaultLoginPageGeneratingFilter>, ExtendableDefaultPageGeneratingFilter
 {
+	protected static final String DEFAULT_LOGIN_ERROR_MESSAGE = "Invalid credentials";
+	
 	protected SecurityContextHolderStrategy securityContextHolderStrategy =
 		SecurityContextHolder.getContextHolderStrategy();
 	
@@ -405,7 +407,7 @@ public class ExtendableDefaultLoginPageGeneratingFilter
 		final boolean loginError,
 		final boolean logoutSuccess)
 	{
-		final String errorMsg = loginError ? this.getLoginErrorMessage(request) : "Invalid credentials";
+		final String errorMsg = loginError ? this.getLoginErrorMessage(request) : DEFAULT_LOGIN_ERROR_MESSAGE;
 		final String contextPath = request.getContextPath();
 		
 		final HtmlTemplates.Builder builder = HtmlTemplates.fromTemplate(LOGIN_PAGE_TEMPLATE)
@@ -631,7 +633,7 @@ public class ExtendableDefaultLoginPageGeneratingFilter
 	{
 		// Was changed in Spring Boot 3.5 to always return the same message
 		// https://github.com/spring-projects/spring-security/commit/c4b223266c7c4713823634326705b586b47a58c4
-		return "Invalid credentials";
+		return DEFAULT_LOGIN_ERROR_MESSAGE;
 	}
 	
 	protected String renderHiddenInput(final String name, final String value)

@@ -1,3 +1,7 @@
+# 3.1.0
+* Added `determineLoginErrorMessage` function to `AdvancedLoginPageGeneratingFilter`
+* Updated dependencies
+
 # 3.0.1
 * Synchronized code with latest Spring Security versions
 * Abstracted username form generation
