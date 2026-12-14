@@ -24,12 +24,15 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.WeakHashMap;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import org.jspecify.annotations.Nullable;
+import org.springframework.security.web.header.ContentSecurityPolicyNonce;
 import org.springframework.web.util.HtmlUtils;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -90,6 +93,8 @@ public class AdvancedLoginPageGeneratingFilter
 	
 	protected boolean preFillUsernameIfPossible = true;
 	protected boolean preFilledUsernameReadonly = true;
+	
+	protected Function<HttpServletRequest, String> determineLoginErrorMessage = this::getLoginErrorMessage;
 	
 	@Override
 	public AdvancedLoginPageGeneratingFilter setHeaderElements(final List<String> headerElements)
@@ -263,6 +268,13 @@ public class AdvancedLoginPageGeneratingFilter
 		return this;
 	}
 	
+	public AdvancedLoginPageGeneratingFilter determineLoginErrorMessage(
+		final Function<HttpServletRequest, String> determineLoginErrorMessage)
+	{
+		this.determineLoginErrorMessage = determineLoginErrorMessage;
+		return this;
+	}
+	
 	protected Optional<AdditionalRegistrationData> additionalRegistrationData(
 		final Map<String, AdditionalRegistrationData> additionalRegistrationProperties,
 		final String url)
@@ -341,11 +353,27 @@ public class AdvancedLoginPageGeneratingFilter
 		final String contextPath)
 	{
 		return """
-			<script type="text/javascript">
+			<script type="text/javascript"%s>
 			document.addEventListener("DOMContentLoaded",\
 			() => setupLogin(%s, "%s", document.getElementById('passkey-signin')));
 			</script>
-			""".formatted(this.renderHeadersForFetchAPI(request), contextPath);
+			""".formatted(this.renderPassKeyNonce(request), this.renderHeadersForFetchAPI(request), contextPath);
+	}
+	
+	protected String renderPassKeyNonce(final HttpServletRequest request)
+	{
+		final String passKeyNonce = this.getNonce(request);
+		return passKeyNonce != null
+			? " nonce=\"" + HtmlUtils.htmlEscape(passKeyNonce) + "\""
+			: "";
+	}
+	
+	@Nullable
+	protected String getNonce(final HttpServletRequest request)
+	{
+		final ContentSecurityPolicyNonce cspNonce =
+			(ContentSecurityPolicyNonce)request.getAttribute(ContentSecurityPolicyNonce.class.getName());
+		return cspNonce != null ? cspNonce.getNonce() : null;
 	}
 	
 	protected String renderHeadersForFetchAPI(final HttpServletRequest request)
@@ -367,7 +395,9 @@ public class AdvancedLoginPageGeneratingFilter
 		final boolean loginError,
 		final boolean logoutSuccess)
 	{
-		final String errorMsg = loginError ? this.getLoginErrorMessage(request) : "Invalid credentials";
+		final String errorMsg = loginError
+			? this.determineLoginErrorMessage.apply(request)
+			: DEFAULT_LOGIN_ERROR_MESSAGE;
 		
 		final AuthoritiesActivations authoritiesActivations =
 			this.createAuthoritiesActivations(request, contextPath, loginError, logoutSuccess);

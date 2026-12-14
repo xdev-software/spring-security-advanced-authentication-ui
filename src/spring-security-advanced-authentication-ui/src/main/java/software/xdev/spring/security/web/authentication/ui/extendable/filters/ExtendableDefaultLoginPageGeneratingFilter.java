@@ -37,7 +37,9 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.context.SecurityContextHolderStrategy;
 import org.springframework.security.web.authentication.ui.DefaultLoginPageGeneratingFilter;
+import org.springframework.security.web.header.ContentSecurityPolicyNonce;
 import org.springframework.util.Assert;
+import org.springframework.web.util.HtmlUtils;
 import org.springframework.web.util.UriComponentsBuilder;
 
 // CPD-OFF - Upstream copy
@@ -51,6 +53,8 @@ public class ExtendableDefaultLoginPageGeneratingFilter
 	extends DefaultLoginPageGeneratingFilter
 	implements GeneratingFilterFillDataFrom<DefaultLoginPageGeneratingFilter>, ExtendableDefaultPageGeneratingFilter
 {
+	protected static final String DEFAULT_LOGIN_ERROR_MESSAGE = "Invalid credentials";
+	
 	protected SecurityContextHolderStrategy securityContextHolderStrategy =
 		SecurityContextHolder.getContextHolderStrategy();
 	
@@ -405,7 +409,7 @@ public class ExtendableDefaultLoginPageGeneratingFilter
 		final boolean loginError,
 		final boolean logoutSuccess)
 	{
-		final String errorMsg = loginError ? this.getLoginErrorMessage(request) : "Invalid credentials";
+		final String errorMsg = loginError ? this.getLoginErrorMessage(request) : DEFAULT_LOGIN_ERROR_MESSAGE;
 		final String contextPath = request.getContextPath();
 		
 		final HtmlTemplates.Builder builder = HtmlTemplates.fromTemplate(LOGIN_PAGE_TEMPLATE)
@@ -462,10 +466,15 @@ public class ExtendableDefaultLoginPageGeneratingFilter
 	{
 		if(this.passkeysEnabled)
 		{
+			final ContentSecurityPolicyNonce cspNonce = (ContentSecurityPolicyNonce)request
+				.getAttribute(ContentSecurityPolicyNonce.class.getName());
 			return HtmlTemplates.fromTemplate(PASSKEY_SCRIPT_TEMPLATE)
 				.withValue("loginPageUrl", this.loginPageUrl)
 				.withValue("contextPath", contextPath)
 				.withRawHtml("csrfHeaders", this.renderHeaders(request))
+				.withRawHtml(
+					"nonceAttr",
+					cspNonce != null ? " nonce=\"%s\"".formatted(HtmlUtils.htmlEscape(cspNonce.getNonce())) : "")
 				.render();
 		}
 		return "";
@@ -631,7 +640,7 @@ public class ExtendableDefaultLoginPageGeneratingFilter
 	{
 		// Was changed in Spring Boot 3.5 to always return the same message
 		// https://github.com/spring-projects/spring-security/commit/c4b223266c7c4713823634326705b586b47a58c4
-		return "Invalid credentials";
+		return DEFAULT_LOGIN_ERROR_MESSAGE;
 	}
 	
 	protected String renderHiddenInput(final String name, final String value)
@@ -684,7 +693,7 @@ public class ExtendableDefaultLoginPageGeneratingFilter
 	// Improvement: Removed XML comment and fix format
 	protected static final String PASSKEY_SCRIPT_TEMPLATE = """
 		  <script type="text/javascript" src="{{contextPath}}/login/webauthn.js"></script>
-		  <script type="text/javascript">
+		  <script type="text/javascript"{{nonceAttr}}>
 		  document.addEventListener("DOMContentLoaded",() => setupLogin({{csrfHeaders}}, "{{contextPath}}", document.getElementById('passkey-signin')));
 		  </script>
 		""";
